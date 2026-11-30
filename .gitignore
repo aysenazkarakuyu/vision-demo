@@ -1,0 +1,7 @@
+# downloaded automatically, don't commit
+*.pt
+*.jpg
+*.jpeg
+*.png
+__pycache__/
+.gradio/
