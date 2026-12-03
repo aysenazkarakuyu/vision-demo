@@ -1,4 +1,4 @@
-# Vision Demo: small detector + small LLM, fully local
+﻿# Vision Demo: small detector + small LLM, fully local
 
 Pre-event practice for **CaLLMe Champ, "AI in Small Spaces"** (5 Dec 2026). This is not the hackathon project, just a test of the pattern we may use:
 
@@ -41,7 +41,7 @@ On the first run, the YOLO weights (`yolo11n.pt`, 5.4 MB), a sample photo and th
 - **Middle:** the photo and the detections side by side.
 - **Detect and explain:** the pipeline. The boxes appear first, then the LLM's explanation (the screen updates in two steps).
 - **Compare with Gemma:** the detector's counts and Gemma 3 4B's answer to the same question, each with its time.
-- A summary card shows `N objects · X s · 100% local`; the full table is in "Detection details".
+- A summary card shows `N objects · X s total · 100% local` (total = detector + LLM); the full table is in "Detection details".
 - Choosing Focoos sets the confidence threshold to 0.5 (Focoos scores lower: 0.5 on Focoos ≈ 0.25 on YOLO).
 
 ## What we measured (ASUS Zenbook A14, Snapdragon X, 16 GB, CPU only)

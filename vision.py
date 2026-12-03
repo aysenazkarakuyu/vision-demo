@@ -228,15 +228,18 @@ def explain_with_llm(rows, question, llm):
 #    (detect, explain_with_llm, ask_gemma) and never change what they compute.
 # ---------------------------------------------------------------------------
 def summary_card(first, seconds):
-    """Small HTML card: '<first> · X s · 100% local'.
+    """Small HTML card: '<first> · X s total · 100% local'.
     The first part looks like the label tag a detector draws above a box."""
     return (f'<div class="vc-card"><span class="vc-tag">{first}</span>'
-            f' · {seconds:.1f} s · 100% local</div>')
+            f' · {seconds:.1f} s total · 100% local</div>')
 
 
 def message_card(text):
     """Same card, used for empty/error/working states."""
     return f'<div class="vc-card vc-muted">{text}</div>'
+
+
+ANSWER_EMPTY = "The explanation will appear here."
 
 
 def plural(n):
@@ -247,7 +250,7 @@ def ui_pipeline(image_path, conf, detector, llm, question):
     """Detector + LLM, in two visible steps (a generator: every `yield`
     updates the screen). Outputs: card, image, answer, summary, table."""
     if image_path is None:
-        yield message_card("Upload a photo or pick the example on the left."), None, "", "", []
+        yield message_card("Upload a photo or pick the example on the left."), None, ANSWER_EMPTY, "", []
         return
 
     start = time.time()
@@ -273,7 +276,7 @@ def ui_compare(image_path, conf, detector, question):
     """Detector and Gemma on the same photo, each with its own time."""
     if image_path is None:
         empty = message_card("Upload a photo or pick the example on the left.")
-        yield empty, None, "", empty, ""
+        yield empty, None, ANSWER_EMPTY, empty, ""
         return
 
     start = time.time()
@@ -308,6 +311,7 @@ theme = gr.themes.Soft(
     button_primary_background_fill_dark="#7C3AED",
     button_primary_background_fill_hover="#6D28D9",
     button_primary_background_fill_hover_dark="#6D28D9",
+    block_info_text_color="#4B5563",          # small grey hints: 4.5:1+ on white
 )
 
 # CSS variables (var(--...)) come from the theme -> readable in light AND dark.
@@ -316,7 +320,6 @@ CSS = """
 .vc-card { font-size: 1.05rem; padding: 6px 0; color: var(--body-text-color); }
 .vc-tag { background: #7C3AED; color: #fff; font-weight: 700;
           padding: 4px 12px; border-radius: 6px; }
-.vc-muted { color: var(--body-text-color-subdued); }
 """
 
 DEFAULT_QUESTION = "List the objects you see in this image and count them."
@@ -356,9 +359,9 @@ with gr.Blocks(title="Vision Compare", theme=theme, css=CSS) as demo:
         with gr.Column():
             image_out = gr.Image(label="Detections", interactive=False, height=320)
             card = gr.HTML(message_card(EMPTY))
-            answer_md = gr.Markdown(container=True, padding=True)  # framed box: easy to spot
+            answer_md = gr.Markdown(ANSWER_EMPTY, container=True, padding=True)  # framed box: easy to spot
             card_gemma = gr.HTML()
-            gemma_md = gr.Markdown()
+            gemma_md = gr.Markdown(container=True, padding=True, visible=False)
             with gr.Accordion("Detection details", open=False):
                 det_md = gr.Markdown()
                 table = gr.Dataframe(
@@ -366,11 +369,11 @@ with gr.Blocks(title="Vision Compare", theme=theme, css=CSS) as demo:
                     label="Every box", interactive=False)
 
     # Each button first clears the other mode's answer, so nothing old stays on screen.
-    btn_pipe.click(lambda: ("", ""), None, [card_gemma, gemma_md])
+    btn_pipe.click(lambda: ("", gr.update(value="", visible=False)), None, [card_gemma, gemma_md])
     btn_pipe.click(ui_pipeline, [image_in, conf, detector, llm, question],
                    [card, image_out, answer_md, det_md, table])
     # Compare: the detector's counts go into the framed answer box (no empty box).
-    btn_cmp.click(lambda: ("", []), None, [det_md, table])
+    btn_cmp.click(lambda: ("", [], gr.update(visible=True)), None, [det_md, table, gemma_md])
     btn_cmp.click(ui_compare, [image_in, conf, detector, question],
                   [card, image_out, answer_md, card_gemma, gemma_md])
     # Focoos scores lower than YOLO: 0.5 on Focoos ≈ 0.25 on YOLO (tested on our photos).
