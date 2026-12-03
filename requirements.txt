@@ -1,3 +1,5 @@
 gradio
 ollama
+openai
 ultralytics
+focoos[onnx-cpu]
